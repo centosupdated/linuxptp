@@ -1,6 +1,6 @@
 Name:		linuxptp
 Version:	1.3
-Release:	1%{?dist}
+Release:	3%{?dist}
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
@@ -69,6 +69,12 @@ echo '.so man8/ptp4l.8' > $RPM_BUILD_ROOT%{_mandir}/man5/ptp4l.conf.5
 %{_mandir}/man8/*.8*
 
 %changelog
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 1.3-3
+- Mass rebuild 2014-01-24
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 1.3-2
+- Mass rebuild 2013-12-27
+
 * Fri Aug 02 2013 Miroslav Lichvar <mlichvar@redhat.com> 1.3-1
 - update to 1.3
 
