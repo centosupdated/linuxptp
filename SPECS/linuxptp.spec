@@ -1,15 +1,36 @@
+%global _hardened_build 1
+%global gitdate	20140718
+%global gitrev	bdb6a3
 Name:		linuxptp
-Version:	1.3
-Release:	3%{?dist}
+Version:	1.4
+Release:	3.%{gitdate}git%{gitrev}%{?dist}
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
 License:	GPLv2+
 URL:		http://linuxptp.sourceforge.net/
 
-Source0:	http://downloads.sourceforge.net/%{name}/%{name}-%{version}.tgz
+#Source0:      http://downloads.sourceforge.net/%{name}/%{name}-%{version}.tgz
+# git clone git://git.code.sf.net/p/linuxptp/code linuxptp; cd linuxptp
+# git archive --prefix=linuxptp-%{version}/ %{gitrev} | \
+# gzip > linuxptp-%{gitdate}git%{gitrev}.tar.gz
+Source0:	%{name}-%{gitdate}git%{gitrev}.tar.gz
 Source1:	phc2sys.service
 Source2:	ptp4l.service
+Source3:	timemaster.service
+Source4:	timemaster.conf
+# test suite from https://github.com/mlichvar/linuxptp-testsuite.git
+Source10:	testsuite-7c523f.tar.gz
+# simulator for test suite from https://github.com/mlichvar/clknetsim.git
+Source11:	clknetsim-e63178.tar.gz
+
+Patch1:		linuxptp-warnings.patch
+Patch2:		linuxptp-uds.patch
+Patch3:		linuxptp-shm.patch
+Patch4:		linuxptp-timemaster.patch
+Patch5:		linuxptp-peeraddress.patch
+Patch6:		linuxptp-linreg_reset.patch
+Patch7:		linuxptp-phc2sys_state.patch
 
 BuildRequires:	systemd-units
 
@@ -25,50 +46,86 @@ Application Programming Interfaces (API) offered by the Linux kernel.
 Supporting legacy APIs and other platforms is not a goal.
 
 %prep
-%setup -q
+%setup -q -a 10 -a 11
+%patch1 -p1 -b .warnings
+%patch2 -p1 -b .uds
+%patch3 -p1 -b .shm
+%patch4 -p1 -b .timemaster
+%patch5 -p1 -b .peeraddress
+%patch6 -p1 -b .linreg_reset
+%patch7 -p1 -b .phc2sys_state
+mv clknetsim testsuite
 
 %build
 make %{?_smp_mflags} \
-	EXTRA_CFLAGS="$RPM_OPT_FLAGS -pie -fpie" \
-	EXTRA_LDFLAGS="-Wl,-z,relro,-z,now"
+	EXTRA_CFLAGS="$RPM_OPT_FLAGS" \
+	EXTRA_LDFLAGS="$RPM_LD_FLAGS"
 
 %install
 %makeinstall
 
 mkdir -p $RPM_BUILD_ROOT{%{_sysconfdir}/sysconfig,%{_unitdir},%{_mandir}/man5}
 install -m 644 -p default.cfg $RPM_BUILD_ROOT%{_sysconfdir}/ptp4l.conf
-install -m 644 -p %{SOURCE1} %{SOURCE2} $RPM_BUILD_ROOT%{_unitdir}
+install -m 644 -p %{SOURCE1} %{SOURCE2} %{SOURCE3} $RPM_BUILD_ROOT%{_unitdir}
+install -m 644 -p %{SOURCE4} $RPM_BUILD_ROOT%{_sysconfdir}
 
 echo 'OPTIONS="-f /etc/ptp4l.conf -i eth0"' > \
 	$RPM_BUILD_ROOT%{_sysconfdir}/sysconfig/ptp4l
-echo 'OPTIONS="-w -s eth0"' > $RPM_BUILD_ROOT%{_sysconfdir}/sysconfig/phc2sys
+echo 'OPTIONS="-a -r"' > $RPM_BUILD_ROOT%{_sysconfdir}/sysconfig/phc2sys
 
 echo '.so man8/ptp4l.8' > $RPM_BUILD_ROOT%{_mandir}/man5/ptp4l.conf.5
+echo '.so man8/timemaster.8' > $RPM_BUILD_ROOT%{_mandir}/man5/timemaster.conf.5
+
+%check
+cd testsuite
+make %{?_smp_mflags} -C clknetsim
+PATH=..:$PATH ./run
 
 %post
-%systemd_post ptp4l.service phc2sys.service
+%systemd_post phc2sys.service ptp4l.service timemaster.service
 
 %preun
-%systemd_preun phc2sys.service ptp4l.service
+%systemd_preun phc2sys.service ptp4l.service timemaster.service
 
 %postun
-%systemd_postun_with_restart ptp4l.service phc2sys.service
+%systemd_postun_with_restart phc2sys.service ptp4l.service timemaster.service
 
 %files
 %doc COPYING README.org default.cfg gPTP.cfg
 %config(noreplace) %{_sysconfdir}/ptp4l.conf
 %config(noreplace) %{_sysconfdir}/sysconfig/phc2sys
 %config(noreplace) %{_sysconfdir}/sysconfig/ptp4l
+%config(noreplace) %{_sysconfdir}/timemaster.conf
 %{_unitdir}/phc2sys.service
 %{_unitdir}/ptp4l.service
+%{_unitdir}/timemaster.service
 %{_sbindir}/hwstamp_ctl
 %{_sbindir}/phc2sys
+%{_sbindir}/phc_ctl
 %{_sbindir}/pmc
 %{_sbindir}/ptp4l
+%{_sbindir}/timemaster
 %{_mandir}/man5/*.5*
 %{_mandir}/man8/*.8*
 
 %changelog
+* Tue Nov 25 2014 Miroslav Lichvar <mlichvar@redhat.com> 1.4-3.20140718gitbdb6a3
+- fix resetting of linreg servo (#1165045)
+- fix phc2sys automatic mode with multiple interfaces (#1108795)
+
+* Tue Oct 14 2014 Miroslav Lichvar <mlichvar@redhat.com> 1.4-2.20140718gitbdb6a3
+- add timemaster (#1085580)
+- send peer messages to correct address
+- make NTP SHM segment number configurable
+- update UDS handling to allow running multiple ptp4l/phc2sys instances
+- fix warnings from static analysis
+
+* Wed Sep 03 2014 Miroslav Lichvar <mlichvar@redhat.com> 1.4-1.20140718gitbdb6a3
+- update to 20140718gitbdb6a3 (#1108795, #1059039)
+- fix PIE linking (#1092537)
+- replace hardening build flags with _hardened_build
+- include simulation test suite
+
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 1.3-3
 - Mass rebuild 2014-01-24
 
