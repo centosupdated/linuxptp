@@ -1,36 +1,35 @@
 %global _hardened_build 1
-%global gitdate	20140718
-%global gitrev	bdb6a3
+%global testsuite_ver 502e82
+%global clknetsim_ver ce89a1
 Name:		linuxptp
-Version:	1.4
-Release:	3.%{gitdate}git%{gitrev}%{?dist}
+Version:	1.8
+Release:	3%{?dist}
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
 License:	GPLv2+
 URL:		http://linuxptp.sourceforge.net/
 
-#Source0:      http://downloads.sourceforge.net/%{name}/%{name}-%{version}.tgz
-# git clone git://git.code.sf.net/p/linuxptp/code linuxptp; cd linuxptp
-# git archive --prefix=linuxptp-%{version}/ %{gitrev} | \
-# gzip > linuxptp-%{gitdate}git%{gitrev}.tar.gz
-Source0:	%{name}-%{gitdate}git%{gitrev}.tar.gz
+Source0:	https://downloads.sourceforge.net/%{name}/%{name}-%{version}.tgz
 Source1:	phc2sys.service
 Source2:	ptp4l.service
 Source3:	timemaster.service
 Source4:	timemaster.conf
-# test suite from https://github.com/mlichvar/linuxptp-testsuite.git
-Source10:	testsuite-7c523f.tar.gz
-# simulator for test suite from https://github.com/mlichvar/clknetsim.git
-Source11:	clknetsim-e63178.tar.gz
+# external test suite
+Source10:	https://github.com/mlichvar/linuxptp-testsuite/archive/%{testsuite_ver}/linuxptp-testsuite-%{testsuite_ver}.tar.gz
+# simulator for test suite
+Source11:	https://github.com/mlichvar/clknetsim/archive/%{clknetsim_ver}/clknetsim-%{clknetsim_ver}.tar.gz
 
-Patch1:		linuxptp-warnings.patch
-Patch2:		linuxptp-uds.patch
-Patch3:		linuxptp-shm.patch
-Patch4:		linuxptp-timemaster.patch
-Patch5:		linuxptp-peeraddress.patch
-Patch6:		linuxptp-linreg_reset.patch
-Patch7:		linuxptp-phc2sys_state.patch
+# update default TAI-UTC offset and make it configurable
+Patch1:		linuxptp-utcoffset.patch
+# add options to tag ptp4l/phc2sys log messages and use them in timemaster
+Patch2:		linuxptp-messagetag.patch
+# check support for SW timestamping in timemaster
+Patch3:		linuxptp-swtscheck.patch
+# fix leaks of sockets in error handling
+Patch4:		linuxptp-closesocket.patch
+# force BMC election when link goes down
+Patch5:		linuxptp-linkdown.patch
 
 BuildRequires:	systemd-units
 
@@ -47,14 +46,13 @@ Supporting legacy APIs and other platforms is not a goal.
 
 %prep
 %setup -q -a 10 -a 11
-%patch1 -p1 -b .warnings
-%patch2 -p1 -b .uds
-%patch3 -p1 -b .shm
-%patch4 -p1 -b .timemaster
-%patch5 -p1 -b .peeraddress
-%patch6 -p1 -b .linreg_reset
-%patch7 -p1 -b .phc2sys_state
-mv clknetsim testsuite
+%patch1 -p1 -b .utcoffset
+%patch2 -p1 -b .messagetag
+%patch3 -p1 -b .swtscheck
+%patch4 -p1 -b .closesocket
+%patch5 -p1 -b .linkdown
+mv linuxptp-testsuite-%{testsuite_ver}* testsuite
+mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
 %build
 make %{?_smp_mflags} \
@@ -78,6 +76,8 @@ echo '.so man8/timemaster.8' > $RPM_BUILD_ROOT%{_mandir}/man5/timemaster.conf.5
 
 %check
 cd testsuite
+# set random seed to get deterministic results
+export CLKNETSIM_RANDOM_SEED=26743
 make %{?_smp_mflags} -C clknetsim
 PATH=..:$PATH ./run
 
@@ -109,6 +109,15 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Wed Mar 15 2017 Miroslav Lichvar <mlichvar@redhat.com> 1.8-3
+- fix backport of linkdown patch
+
+* Tue Mar 14 2017 Miroslav Lichvar <mlichvar@redhat.com> 1.8-2
+- force BMC election when link goes down
+
+* Tue Feb 07 2017 Miroslav Lichvar <mlichvar@redhat.com> 1.8-1
+- update to 1.8 (#1359311 #1353336)
+
 * Tue Nov 25 2014 Miroslav Lichvar <mlichvar@redhat.com> 1.4-3.20140718gitbdb6a3
 - fix resetting of linreg servo (#1165045)
 - fix phc2sys automatic mode with multiple interfaces (#1108795)
