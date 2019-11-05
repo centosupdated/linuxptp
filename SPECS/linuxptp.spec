@@ -1,10 +1,10 @@
 %global _hardened_build 1
-%global testsuite_ver f6a640
-%global clknetsim_ver 42b693
+%global testsuite_ver a7f6e1
+%global clknetsim_ver 8b4842
 
 Name:		linuxptp
 Version:	2.0
-Release:	2%{?dist}
+Release:	4%{?dist}
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
@@ -21,6 +21,24 @@ Source10:	https://github.com/mlichvar/linuxptp-testsuite/archive/%{testsuite_ver
 # simulator for test suite
 Source11:	https://github.com/mlichvar/clknetsim/archive/%{clknetsim_ver}/clknetsim-%{clknetsim_ver}.tar.gz
 
+# fix building with new kernel headers
+Patch1:		linuxptp-headers.patch
+# fix timeout handling to work with simulated clock
+Patch2:		linuxptp-timeout.patch
+# add support for more accurate synchronization to phc2sys
+Patch3:		linuxptp-sysoff.patch
+# limit unicast message rate per address and grant duration
+Patch4:		linuxptp-ucastrate.patch
+# add support for active-backup team interface
+Patch5:		linuxptp-team.patch
+# fix comparing of unicast addresses
+Patch6:		linuxptp-addreq.patch
+# don't leak memory when allocation fails
+Patch7:		linuxptp-msgput.patch
+# add hwts_filter option to ptp4l
+Patch8:		linuxptp-hwtsfilter.patch
+
+BuildRequires:	kernel-headers > 4.18.0-87
 BuildRequires:	systemd
 
 %{?systemd_requires}
@@ -34,6 +52,14 @@ Supporting legacy APIs and other platforms is not a goal.
 
 %prep
 %setup -q -a 10 -a 11 -n %{name}-%{!?gitfullver:%{version}}%{?gitfullver}
+%patch1 -p1 -b .headers
+%patch2 -p1 -b .timeout
+%patch3 -p1 -b .sysoff
+%patch4 -p1 -b .ucastrate
+%patch5 -p1 -b .team
+%patch6 -p1 -b .addreq
+%patch7 -p1 -b .msgput
+%patch8 -p1 -b .hwtsfilter
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -93,6 +119,19 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Thu May 16 2019 Miroslav Lichvar <mlichvar@redhat.com> 2.0-4
+- rebuild with enabled gating (#1680888)
+
+* Wed May 15 2019 Miroslav Lichvar <mlichvar@redhat.com> 2.0-3
+- add support for active-backup team interface (#1685467)
+- add support for more accurate synchronization to phc2sys (#1677217)
+- add hwts_filter option to ptp4l (#1708554)
+- limit unicast message rate per address and grant duration (#1707395)
+- fix comparing of unicast addresses (#1707395)
+- fix building with new kernel headers (#1707395)
+- update testsuite (#1707395)
+- don't leak memory when allocation fails (#1707395)
+
 * Tue Nov 13 2018 Miroslav Lichvar <mlichvar@redhat.com> 2.0-2
 - start ptp4l, timemaster and phc2sys after network-online target (#1632282)
 
