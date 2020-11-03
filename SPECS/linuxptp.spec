@@ -4,7 +4,7 @@
 
 Name:		linuxptp
 Version:	2.0
-Release:	4%{?dist}
+Release:	5%{?dist}
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
@@ -37,6 +37,8 @@ Patch6:		linuxptp-addreq.patch
 Patch7:		linuxptp-msgput.patch
 # add hwts_filter option to ptp4l
 Patch8:		linuxptp-hwtsfilter.patch
+# fix handling of zero-length messages
+Patch9:		linuxptp-zerolength.patch
 
 BuildRequires:	kernel-headers > 4.18.0-87
 BuildRequires:	systemd
@@ -60,6 +62,7 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch6 -p1 -b .addreq
 %patch7 -p1 -b .msgput
 %patch8 -p1 -b .hwtsfilter
+%patch9 -p1 -b .zerolength
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -119,6 +122,10 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Mon Apr 27 2020 Miroslav Lichvar <mlichvar@redhat.com> 2.0-5
+- fix sample timestamps when synchronizing PHC to system clock (#1787376)
+- fix handling of zero-length messages (#1827275)
+
 * Thu May 16 2019 Miroslav Lichvar <mlichvar@redhat.com> 2.0-4
 - rebuild with enabled gating (#1680888)
 
