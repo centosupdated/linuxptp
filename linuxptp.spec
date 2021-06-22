@@ -4,7 +4,7 @@
 
 Name:		linuxptp
 Version:	3.1
-Release:	4%{?dist}
+Release:	5%{?dist}
 Summary:	PTP implementation for Linux
 
 License:	GPLv2+
@@ -97,6 +97,10 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Tue Jun 22 2021 Mohan Boddu <mboddu@redhat.com> - 3.1-5
+- Rebuilt for RHEL 9 BETA for openssl 3.0
+  Related: rhbz#1971065
+
 * Fri Apr 16 2021 Mohan Boddu <mboddu@redhat.com> - 3.1-4
 - Rebuilt for RHEL 9 BETA on Apr 15th 2021. Related: rhbz#1947937
 
