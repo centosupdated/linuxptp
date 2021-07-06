@@ -4,7 +4,7 @@
 
 Name:		linuxptp
 Version:	2.0
-Release:	5%{?dist}
+Release:	5%{?dist}.1
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
@@ -39,6 +39,8 @@ Patch7:		linuxptp-msgput.patch
 Patch8:		linuxptp-hwtsfilter.patch
 # fix handling of zero-length messages
 Patch9:		linuxptp-zerolength.patch
+# validate length of forwarded messages
+Patch10:		linuxptp-cve-2021-3570.patch
 
 BuildRequires:	kernel-headers > 4.18.0-87
 BuildRequires:	systemd
@@ -63,6 +65,7 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch7 -p1 -b .msgput
 %patch8 -p1 -b .hwtsfilter
 %patch9 -p1 -b .zerolength
+%patch10 -p1 -b .cve-2021-3570
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -122,6 +125,9 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Thu Jun 24 2021 Miroslav Lichvar <mlichvar@redhat.com> 2.0-5.el8_4.1
+- validate length of forwarded messages (CVE-2021-3570)
+
 * Mon Apr 27 2020 Miroslav Lichvar <mlichvar@redhat.com> 2.0-5
 - fix sample timestamps when synchronizing PHC to system clock (#1787376)
 - fix handling of zero-length messages (#1827275)
