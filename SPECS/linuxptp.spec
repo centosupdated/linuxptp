@@ -3,7 +3,7 @@
 %global clknetsim_ver 8b4842
 Name:		linuxptp
 Version:	2.0
-Release:	2%{?dist}
+Release:	2%{?dist}.1
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
@@ -34,6 +34,8 @@ Patch5:		linuxptp-team.patch
 Patch6:		linuxptp-addreq.patch
 # don't leak memory when allocation fails
 Patch7:		linuxptp-msgput.patch
+# validate length of forwarded messages
+Patch8:		linuxptp-cve-2021-3570.patch
 
 BuildRequires:	kernel-headers > 3.10.0-1002
 BuildRequires:	systemd-units
@@ -58,6 +60,7 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch5 -p1 -b .team
 %patch6 -p1 -b .addreq
 %patch7 -p1 -b .msgput
+%patch8 -p1 -b .cve-2021-3570
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -117,6 +120,9 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Thu Jun 24 2021 Miroslav Lichvar <mlichvar@redhat.com> 2.0-2.el7_9.1
+- validate length of forwarded messages (CVE-2021-3570)
+
 * Tue Mar 26 2019 Miroslav Lichvar <mlichvar@redhat.com> 2.0-2
 - fix comparing of unicast addresses
 - don't leak memory when allocation fails
