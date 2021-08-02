@@ -1,9 +1,9 @@
 %global _hardened_build 1
-%global testsuite_ver ff37e2
-%global clknetsim_ver c4ccc2
+%global testsuite_ver c66922
+%global clknetsim_ver ce3c4a
 
 Name:		linuxptp
-Version:	3.1
+Version:	3.1.1
 Release:	5%{?dist}
 Summary:	PTP implementation for Linux
 
@@ -21,8 +21,14 @@ Source10:	https://github.com/mlichvar/linuxptp-testsuite/archive/%{testsuite_ver
 # simulator for test suite
 Source11:	https://github.com/mlichvar/clknetsim/archive/%{clknetsim_ver}/clknetsim-%{clknetsim_ver}.tar.gz
 
+# fix quoting in ptp4l man page
+Patch7:		linuxptp-manfix.patch
+# close lstab file after use
+Patch8:		linuxptp-fclose.patch
 # fix handling of zero-length messages
-Patch1:		linuxptp-zerolength.patch
+Patch9:		linuxptp-zerolength.patch
+# avoid unaligned pointers to packed members
+Patch10:	linuxptp-packalign.patch
 
 BuildRequires:	gcc gcc-c++ make systemd
 
@@ -37,7 +43,10 @@ Supporting legacy APIs and other platforms is not a goal.
 
 %prep
 %setup -q -a 10 -a 11 -n %{name}-%{!?gitfullver:%{version}}%{?gitfullver}
-%patch1 -p1 -b .zerolength
+%patch7 -p1 -b .manfix
+%patch8 -p1 -b .fclose
+%patch9 -p1 -b .zerolength
+%patch10 -p1 -b .packalign
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -59,6 +68,8 @@ echo 'OPTIONS="-a -r"' > $RPM_BUILD_ROOT%{_sysconfdir}/sysconfig/phc2sys
 
 echo '.so man8/ptp4l.8' > $RPM_BUILD_ROOT%{_mandir}/man5/ptp4l.conf.5
 echo '.so man8/timemaster.8' > $RPM_BUILD_ROOT%{_mandir}/man5/timemaster.conf.5
+
+rm -f configs/snmpd.conf
 
 %check
 cd testsuite
