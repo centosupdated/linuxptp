@@ -25,6 +25,8 @@ Source11:	https://github.com/mlichvar/clknetsim/archive/%{clknetsim_ver}/clknets
 Patch1:		linuxptp-logmsgs.patch
 # add option to set clockClass threshold
 Patch2:		linuxptp-classthreshold.patch
+# increase default TX timestamp timeout to 10 ms
+Patch3:		linuxptp-deftxtout.patch
 # limit unicast message rate per address and grant duration
 Patch4:		linuxptp-ucastrate.patch
 # fix quoting in ptp4l man page
@@ -51,6 +53,7 @@ Supporting legacy APIs and other platforms is not a goal.
 %setup -q -a 10 -a 11 -n %{name}-%{!?gitfullver:%{version}}%{?gitfullver}
 %patch1 -p1 -b .logmsgs
 %patch2 -p1 -b .classthreshold
+%patch3 -p1 -b .deftxtout
 %patch4 -p1 -b .ucastrate
 %patch7 -p1 -b .manfix
 %patch8 -p1 -b .fclose
