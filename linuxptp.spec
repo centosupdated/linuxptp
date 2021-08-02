@@ -29,6 +29,8 @@ Patch2:		linuxptp-classthreshold.patch
 Patch3:		linuxptp-deftxtout.patch
 # limit unicast message rate per address and grant duration
 Patch4:		linuxptp-ucastrate.patch
+# add read-only UDS port
+Patch5:		linuxptp-udsro.patch
 # fix quoting in ptp4l man page
 Patch7:		linuxptp-manfix.patch
 # close lstab file after use
@@ -55,6 +57,7 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch2 -p1 -b .classthreshold
 %patch3 -p1 -b .deftxtout
 %patch4 -p1 -b .ucastrate
+%patch5 -p1 -b .udsro
 %patch7 -p1 -b .manfix
 %patch8 -p1 -b .fclose
 %patch9 -p1 -b .zerolength
