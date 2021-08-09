@@ -4,7 +4,7 @@
 
 Name:		linuxptp
 Version:	3.1.1
-Release:	1%{?dist}
+Release:	2%{?dist}
 Summary:	PTP implementation for Linux
 
 License:	GPLv2+
@@ -124,6 +124,10 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 3.1.1-2
+- Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
+  Related: rhbz#1991688
+
 * Mon Aug 02 2021 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-1
 - update to 3.1.1 (#1979954 CVE-2021-3570 CVE-2021-3571)
 - add read-only UDS port
