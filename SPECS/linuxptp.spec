@@ -1,10 +1,10 @@
 %global _hardened_build 1
-%global testsuite_ver a7f6e1
-%global clknetsim_ver 8b4842
+%global testsuite_ver c66922
+%global clknetsim_ver ce3c4a
 
 Name:		linuxptp
-Version:	2.0
-Release:	5%{?dist}
+Version:	3.1.1
+Release:	1%{?dist}
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
@@ -21,22 +21,20 @@ Source10:	https://github.com/mlichvar/linuxptp-testsuite/archive/%{testsuite_ver
 # simulator for test suite
 Source11:	https://github.com/mlichvar/clknetsim/archive/%{clknetsim_ver}/clknetsim-%{clknetsim_ver}.tar.gz
 
-# fix building with new kernel headers
-Patch1:		linuxptp-headers.patch
-# fix timeout handling to work with simulated clock
-Patch2:		linuxptp-timeout.patch
-# add support for more accurate synchronization to phc2sys
-Patch3:		linuxptp-sysoff.patch
+# don't repeat some log messages in multi-port configuration
+Patch1:		linuxptp-logmsgs.patch
+# add option to set clockClass threshold
+Patch2:		linuxptp-classthreshold.patch
+# increase default TX timestamp timeout to 10 ms
+Patch3:		linuxptp-deftxtout.patch
 # limit unicast message rate per address and grant duration
 Patch4:		linuxptp-ucastrate.patch
-# add support for active-backup team interface
-Patch5:		linuxptp-team.patch
-# fix comparing of unicast addresses
-Patch6:		linuxptp-addreq.patch
-# don't leak memory when allocation fails
-Patch7:		linuxptp-msgput.patch
-# add hwts_filter option to ptp4l
-Patch8:		linuxptp-hwtsfilter.patch
+# add read-only UDS port
+Patch5:		linuxptp-udsro.patch
+# fix quoting in ptp4l man page
+Patch7:		linuxptp-manfix.patch
+# close lstab file after use
+Patch8:		linuxptp-fclose.patch
 # fix handling of zero-length messages
 Patch9:		linuxptp-zerolength.patch
 
@@ -54,14 +52,13 @@ Supporting legacy APIs and other platforms is not a goal.
 
 %prep
 %setup -q -a 10 -a 11 -n %{name}-%{!?gitfullver:%{version}}%{?gitfullver}
-%patch1 -p1 -b .headers
-%patch2 -p1 -b .timeout
-%patch3 -p1 -b .sysoff
+%patch1 -p1 -b .logmsgs
+%patch2 -p1 -b .classthreshold
+%patch3 -p1 -b .deftxtout
 %patch4 -p1 -b .ucastrate
-%patch5 -p1 -b .team
-%patch6 -p1 -b .addreq
-%patch7 -p1 -b .msgput
-%patch8 -p1 -b .hwtsfilter
+%patch5 -p1 -b .udsro
+%patch7 -p1 -b .manfix
+%patch8 -p1 -b .fclose
 %patch9 -p1 -b .zerolength
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
@@ -85,6 +82,9 @@ echo 'OPTIONS="-a -r"' > $RPM_BUILD_ROOT%{_sysconfdir}/sysconfig/phc2sys
 
 echo '.so man8/ptp4l.8' > $RPM_BUILD_ROOT%{_mandir}/man5/ptp4l.conf.5
 echo '.so man8/timemaster.8' > $RPM_BUILD_ROOT%{_mandir}/man5/timemaster.conf.5
+
+# Remove patch backup files and non-linuxptp configuration
+find configs -type f ! -name '*.cfg' -delete
 
 %check
 cd testsuite
@@ -118,10 +118,21 @@ PATH=..:$PATH ./run
 %{_sbindir}/pmc
 %{_sbindir}/ptp4l
 %{_sbindir}/timemaster
+%{_sbindir}/ts2phc
 %{_mandir}/man5/*.5*
 %{_mandir}/man8/*.8*
 
 %changelog
+* Mon Jul 26 2021 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-1
+- update to 3.1.1 (#1895005 CVE-2021-3571)
+- add read-only UDS port (#1929797)
+- add option to set clockClass threshold (#1980386)
+- don't repeat some log messages in multi-port configuration (#1980377)
+- increase default TX timestamp timeout to 10 ms (#1977136)
+
+* Thu Jun 24 2021 Miroslav Lichvar <mlichvar@redhat.com> 2.0-5.el8_4.1
+- validate length of forwarded messages (CVE-2021-3570)
+
 * Mon Apr 27 2020 Miroslav Lichvar <mlichvar@redhat.com> 2.0-5
 - fix sample timestamps when synchronizing PHC to system clock (#1787376)
 - fix handling of zero-length messages (#1827275)

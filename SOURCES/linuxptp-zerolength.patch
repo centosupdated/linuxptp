@@ -1,46 +1,37 @@
-commit 6b61ba29c78e26109426429c6d6b354f6e4443cd
-Author: David Mirabito via Linuxptp-devel <linuxptp-devel@lists.sourceforge.net>
-Date:   Tue Mar 19 13:42:48 2019 +1100
+commit 9633ab52460f58c92c6daa35e9d24e4ce9c5ab1c
+Author: Miroslav Lichvar <mlichvar@redhat.com>
+Date:   Tue Feb 23 11:01:43 2021 +0100
 
-    Avoid fault when receiving zero length packets
+    sk: Don't return error for zero-length messages.
     
-    The manpage for recvmsg says -1 will be returned on error, Zero indicates an
-    "orderly shutdown", presumably only in case of stream sockets.
-    Further, UNIX Network Programming, Vol 1 says ".. a return value of 0 from
-    recvfrom is acceptable for a datagram protocol"
+    The recvmsg() call can return zero for a zero-length UDP message, which
+    should be handled as a bad message and not a fault of the port. This was
+    addressed in commit 6b61ba29c78e ("Avoid fault when receiving zero
+    length packets"), but later regressed in commit a6e0b83bd503
+    ("sk: Convey transmit path errors to the caller.").
     
-    Such packets have been observed in the wild, aimed at PTP's multicast
-    address and port, possibly related to malformed management queries.
-    
-    Patch to properly check return from recvmesg and not trigger the fault
-    codepath. Instead, such packets are treated as "Bad Message" the same as
-    non-zero but still too-short UDP payloads.
-    
-    Signed-off-by: David Mirabito <davidjm@arista.com>
+    Signed-off-by: Miroslav Lichvar <mlichvar@redhat.com>
+    Fixes: a6e0b83bd503 ("sk: Convey transmit path errors to the caller.")
 
-diff --git a/port.c b/port.c
-index ad9554f..9264211 100644
---- a/port.c
-+++ b/port.c
-@@ -2563,7 +2563,7 @@ static enum fsm_event bc_event(struct port *p, int fd_index)
- 	msg->hwts.type = p->timestamping;
- 
- 	cnt = transport_recv(p->trp, fd, msg);
--	if (cnt <= 0) {
-+	if (cnt < 0) {
- 		pr_err("port %hu: recv message failed", portnum(p));
- 		msg_put(msg);
- 		return EV_FAULT_DETECTED;
 diff --git a/sk.c b/sk.c
-index 30162eb..93ba77a 100644
+index c9ef4d2..8be0708 100644
 --- a/sk.c
 +++ b/sk.c
-@@ -359,7 +359,7 @@ int sk_receive(int fd, void *buf, int buflen,
+@@ -391,7 +391,7 @@ int sk_receive(int fd, void *buf, int buflen,
+ 
+ 	if (!ts) {
+ 		memset(&hwts->ts, 0, sizeof(hwts->ts));
+-		return cnt < 1 ? -errno : cnt;
++		return cnt < 0 ? -errno : cnt;
  	}
  
- 	cnt = recvmsg(fd, &msg, flags);
--	if (cnt < 1)
-+	if (cnt < 0)
- 		pr_err("recvmsg%sfailed: %m",
- 		       flags == MSG_ERRQUEUE ? " tx timestamp " : " ");
+ 	switch (hwts->type) {
+@@ -407,7 +407,7 @@ int sk_receive(int fd, void *buf, int buflen,
+ 		hwts->ts = timespec_to_tmv(ts[1]);
+ 		break;
+ 	}
+-	return cnt < 1 ? -errno : cnt;
++	return cnt < 0 ? -errno : cnt;
+ }
  
+ int sk_set_priority(int fd, int family, uint8_t dscp)
