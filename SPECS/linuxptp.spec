@@ -4,7 +4,7 @@
 
 Name:		linuxptp
 Version:	3.1.1
-Release:	1%{?dist}
+Release:	2%{?dist}
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
@@ -37,6 +37,8 @@ Patch7:		linuxptp-manfix.patch
 Patch8:		linuxptp-fclose.patch
 # fix handling of zero-length messages
 Patch9:		linuxptp-zerolength.patch
+# make sanity clock check more reliable
+Patch10:	linuxptp-clockcheck.patch
 
 BuildRequires:	kernel-headers > 4.18.0-87
 BuildRequires:	systemd
@@ -60,6 +62,7 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch7 -p1 -b .manfix
 %patch8 -p1 -b .fclose
 %patch9 -p1 -b .zerolength
+%patch10 -p1 -b .clockcheck
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -123,6 +126,9 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Mon Nov 01 2021 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-2
+- make sanity clock check more reliable (#2007281)
+
 * Mon Jul 26 2021 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-1
 - update to 3.1.1 (#1895005 CVE-2021-3571)
 - add read-only UDS port (#1929797)
