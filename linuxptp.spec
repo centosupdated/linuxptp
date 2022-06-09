@@ -39,6 +39,8 @@ Patch8:		linuxptp-fclose.patch
 Patch9:		linuxptp-zerolength.patch
 # avoid unaligned pointers to packed members
 Patch10:	linuxptp-packalign.patch
+# make sanity clock check more reliable
+Patch11:	linuxptp-clockcheck.patch
 
 BuildRequires:	gcc gcc-c++ make systemd
 
@@ -62,6 +64,7 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch8 -p1 -b .fclose
 %patch9 -p1 -b .zerolength
 %patch10 -p1 -b .packalign
+%patch11 -p1 -b .clockcheck
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
