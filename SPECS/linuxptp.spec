@@ -1,10 +1,10 @@
 %global _hardened_build 1
 %global testsuite_ver c66922
-%global clknetsim_ver ce3c4a
+%global clknetsim_ver c63e22
 
 Name:		linuxptp
 Version:	3.1.1
-Release:	2%{?dist}
+Release:	5%{?dist}
 Summary:	PTP implementation for Linux
 
 License:	GPLv2+
@@ -39,6 +39,12 @@ Patch8:		linuxptp-fclose.patch
 Patch9:		linuxptp-zerolength.patch
 # avoid unaligned pointers to packed members
 Patch10:	linuxptp-packalign.patch
+# make sanity clock check more reliable
+Patch11:	linuxptp-clockcheck.patch
+# add support for virtual clocks
+Patch12:	linuxptp-vclock.patch
+# handle PHC read failing with EBUSY in phc2sys
+Patch13:	linuxptp-phcerr.patch
 
 BuildRequires:	gcc gcc-c++ make systemd
 
@@ -62,6 +68,9 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch8 -p1 -b .fclose
 %patch9 -p1 -b .zerolength
 %patch10 -p1 -b .packalign
+%patch11 -p1 -b .clockcheck
+%patch12 -p1 -b .vclock
+%patch13 -p1 -b .phcerr
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -124,6 +133,16 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Thu Jul 28 2022 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-5
+- disable PHC switch with vclocks (#2066452)
+
+* Thu Jun 30 2022 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-4
+- handle PHC read failing with EBUSY in phc2sys (#2102568)
+
+* Thu Jun 09 2022 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-3
+- add support for virtual clocks (#2067310)
+- make sanity clock check more reliable (#2079893)
+
 * Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 3.1.1-2
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
