@@ -4,7 +4,7 @@
 
 Name:		linuxptp
 Version:	3.1.1
-Release:	2%{?dist}
+Release:	3%{?dist}
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
@@ -39,6 +39,8 @@ Patch8:		linuxptp-fclose.patch
 Patch9:		linuxptp-zerolength.patch
 # make sanity clock check more reliable
 Patch10:	linuxptp-clockcheck.patch
+# handle PHC read failing with EBUSY in phc2sys
+Patch11:	linuxptp-phcerr.patch
 
 BuildRequires:	kernel-headers > 4.18.0-87
 BuildRequires:	systemd
@@ -63,6 +65,7 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch8 -p1 -b .fclose
 %patch9 -p1 -b .zerolength
 %patch10 -p1 -b .clockcheck
+%patch11 -p1 -b .phcerr
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -126,6 +129,9 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Wed Jun 29 2022 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-3
+- handle PHC read failing with EBUSY in phc2sys (#2079129)
+
 * Mon Nov 01 2021 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-2
 - make sanity clock check more reliable (#2007281)
 
