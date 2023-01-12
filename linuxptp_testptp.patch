@@ -1,5 +1,11 @@
+commit 57ff358209591b6f3a106b09299b579aa3541b8e
+Author: Vadim Fedorenko <vadfed@meta.com>
+Date:   Thu Jan 12 09:29:43 2023 -0800
+
+    linuxptp_testptp.patch
+
 diff --git a/makefile b/makefile
-index 5295b60..7763106 100644
+index ba3fb38..4ced8d1 100644
 --- a/makefile
 +++ b/makefile
 @@ -23,6 +23,7 @@ VER     = -DVER=$(version)
@@ -28,16 +34,16 @@ index 5295b60..7763106 100644
  
  ptp4l: $(OBJ)
  
-@@ -71,6 +72,8 @@ timemaster: phc.o print.o rtnl.o sk.o timemaster.o util.o version.o
- ts2phc: config.o clockadj.o hash.o interface.o phc.o print.o $(SERVOS) sk.o \
-  $(TS2PHC) util.o version.o
+@@ -72,6 +73,8 @@ ts2phc: config.o clockadj.o hash.o interface.o msg.o phc.o pmc_agent.o \
+  pmc_common.o print.o $(SERVOS) sk.o $(TS2PHC) tlv.o transport.o raw.o \
+  udp.o udp6.o uds.o util.o version.o
  
 +testptp: testptp.o
 +
  version.o: .version version.sh $(filter-out version.d,$(DEPEND))
  
  .version: force
-@@ -80,9 +83,10 @@ version.o: .version version.sh $(filter-out version.d,$(DEPEND))
+@@ -81,9 +84,10 @@ version.o: .version version.sh $(filter-out version.d,$(DEPEND))
  
  force:
  
