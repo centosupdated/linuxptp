@@ -7,7 +7,7 @@
 
 Name:		linuxptp
 Version:	3.1.1^%{gitdate}git%{gitver}
-Release:	1.1%{?dist}
+Release:	1.2%{?dist}
 Summary:	PTP implementation for Linux
 
 License:	GPLv2+
@@ -46,6 +46,10 @@ Patch204:       08-filter-timers.patch
 Patch206:       tx-timestamp-fail.patch
 # filter: treat negative path_delay as a spike
 Patch207:       path-delay-spike.patch
+# unicast_client: further improve CANCEL logic
+Patch208:       unicast-cancel.patch
+# port: start sync rx timer on grant
+Patch209:       set-sync-rx-timer.patch
 
 BuildRequires:	gcc gcc-c++ make systemd
 
@@ -134,6 +138,9 @@ PATH=..:$PATH ./run || true
 %{_mandir}/man8/*.8*
 
 %changelog
+* Fri Jan 13 2023 Davide Cavalca <dcavalca@centosproject.org> - 3.1.1^20221207git6bac46-1.2
+- Backport two more bugfix patches
+
 * Thu Jan 12 2023 Davide Cavalca <dcavalca@centosproject.org> - 3.1.1^20221207git6bac46-1.1
 - Update to the latest git snapshot and drop merged patches
 - Backport two more bugfix patches
