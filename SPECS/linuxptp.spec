@@ -4,7 +4,7 @@
 
 Name:		linuxptp
 Version:	3.1.1
-Release:	3%{?dist}
+Release:	3%{?dist}.1
 Summary:	PTP implementation for Linux
 
 Group:		System Environment/Base
@@ -41,6 +41,8 @@ Patch9:		linuxptp-zerolength.patch
 Patch10:	linuxptp-clockcheck.patch
 # handle PHC read failing with EBUSY in phc2sys
 Patch11:	linuxptp-phcerr.patch
+# don't re-arm fault clearing timer on unrelated netlink events
+Patch17:	linuxptp-faultrearm.patch
 
 BuildRequires:	kernel-headers > 4.18.0-87
 BuildRequires:	systemd
@@ -66,6 +68,7 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch9 -p1 -b .zerolength
 %patch10 -p1 -b .clockcheck
 %patch11 -p1 -b .phcerr
+%patch17 -p1 -b .faultrearm
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -129,6 +132,9 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Tue Mar 21 2023 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-3.el8_7.1
+- don't re-arm fault clearing timer on unrelated netlink events (#2180038)
+
 * Wed Jun 29 2022 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-3
 - handle PHC read failing with EBUSY in phc2sys (#2079129)
 
