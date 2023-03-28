@@ -4,7 +4,7 @@
 
 Name:		linuxptp
 Version:	3.1.1
-Release:	5%{?dist}
+Release:	6%{?dist}
 Summary:	PTP implementation for Linux
 
 License:	GPLv2+
@@ -45,6 +45,12 @@ Patch11:	linuxptp-clockcheck.patch
 Patch12:	linuxptp-vclock.patch
 # handle PHC read failing with EBUSY in phc2sys
 Patch13:	linuxptp-phcerr.patch
+# add support for VLAN over bond
+Patch14:	linuxptp-vlanbond.patch
+# handle EINTR when waiting for transmit timestamp
+Patch15:	linuxptp-eintr.patch
+# check for unexpected changes in frequency offset
+Patch16:	linuxptp-freqcheck.patch
 
 BuildRequires:	gcc gcc-c++ make systemd
 
@@ -71,6 +77,9 @@ Supporting legacy APIs and other platforms is not a goal.
 %patch11 -p1 -b .clockcheck
 %patch12 -p1 -b .vclock
 %patch13 -p1 -b .phcerr
+%patch14 -p1 -b .vlanbond
+%patch15 -p1 -b .eintr
+%patch16 -p1 -b .freqcheck
 mv linuxptp-testsuite-%{testsuite_ver}* testsuite
 mv clknetsim-%{clknetsim_ver}* testsuite/clknetsim
 
@@ -133,6 +142,11 @@ PATH=..:$PATH ./run
 %{_mandir}/man8/*.8*
 
 %changelog
+* Thu Jan 05 2023 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-6
+- add support for VLAN over bond (#2120521)
+- handle EINTR when waiting for transmit timestamp (#2128786)
+- check for unexpected changes in frequency offset (#2150815)
+
 * Thu Jul 28 2022 Miroslav Lichvar <mlichvar@redhat.com> 3.1.1-5
 - disable PHC switch with vclocks (#2066452)
 
